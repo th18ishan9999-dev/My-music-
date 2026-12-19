@@ -67,6 +67,27 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // ---- ক্র্যাশ লগার: ক্র্যাশ হলে পরের বার এরর পর্দায় দেখাবে ----
+        val crashPrefs = getSharedPreferences("crash", MODE_PRIVATE)
+        val lastCrash = crashPrefs.getString("log", null)
+        if (lastCrash != null) {
+            crashPrefs.edit().remove("log").apply()
+            val tv = android.widget.TextView(this)
+            tv.text = lastCrash
+            tv.textSize = 11f
+            tv.setPadding(24, 48, 24, 24)
+            val sv = android.widget.ScrollView(this)
+            sv.addView(tv)
+            setContentView(sv)
+            return
+        }
+        Thread.setDefaultUncaughtExceptionHandler { _, e ->
+            crashPrefs.edit().putString("log", android.util.Log.getStackTraceString(e)).commit()
+            android.os.Process.killProcess(android.os.Process.myPid())
+        }
+        // ---- ক্র্যাশ লগার শেষ ----
+
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         controllerFuture = MediaController.Builder(this, token).buildAsync()
         setContent { AppRoot(vm, granted) { askPermissions() } }
